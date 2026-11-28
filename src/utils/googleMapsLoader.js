@@ -451,6 +451,7 @@ export async function fetchAddressPredictions(query) {
   if (!query || query.trim().length < 1) return [];
 
   const cleanQuery = query.trim().toLowerCase();
+  let googleResults = [];
 
   // 1. Check if Google Places AutocompleteService is loaded
   if (window.google?.maps?.places?.AutocompleteService) {
@@ -474,7 +475,7 @@ export async function fetchAddressPredictions(query) {
       });
 
       if (predictions && predictions.length > 0) {
-        return predictions.slice(0, 6).map((p) => ({
+        googleResults = predictions.map((p) => ({
           placeId: p.place_id,
           mainText: p.structured_formatting?.main_text || p.description,
           secondaryText: p.structured_formatting?.secondary_text || '',
@@ -493,20 +494,35 @@ export async function fetchAddressPredictions(query) {
     }
   }
 
-  // 2. Curated Landmarks Match (Immediate, instant response for NYC/Metro)
+  // 2. Curated landmarks complement provider results with useful local keyword matches.
   const matchingLandmarks = curatedLandmarks
     .filter(
       (l) =>
         l.mainText.toLowerCase().includes(cleanQuery) ||
         l.secondaryText.toLowerCase().includes(cleanQuery) ||
         l.fullAddress.toLowerCase().includes(cleanQuery)
-    )
-    .slice(0, 5);
+    );
+
+  const combineUniquePredictions = (items) => {
+    const seen = new Set();
+    return items.filter((item) => {
+      const key = (item.mainText || item.fullAddress || item.placeId).trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  // Google Autocomplete returns a short ranked list. Keep its ranking and append
+  // matching local landmarks instead of returning early and hiding those matches.
+  if (googleResults.length > 0) {
+    return combineUniquePredictions([...googleResults, ...matchingLandmarks]);
+  }
 
   // 3. Fallback Live OSM Nominatim Search
   let osmResults = [];
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=us&limit=5&addressdetails=1`;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=us&limit=40&addressdetails=1`;
     const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
     if (res.ok) {
       const data = await res.json();
@@ -538,13 +554,6 @@ export async function fetchAddressPredictions(query) {
   }
 
   // Combine curated matches with OSM results without duplicates
-  const combined = [...matchingLandmarks];
-  for (const item of osmResults) {
-    if (!combined.some((c) => c.mainText.toLowerCase() === item.mainText.toLowerCase())) {
-      combined.push(item);
-    }
-  }
-
-  return combined.slice(0, 6);
+  return combineUniquePredictions([...matchingLandmarks, ...osmResults]);
 }
 

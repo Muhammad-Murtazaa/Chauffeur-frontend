@@ -267,7 +267,7 @@ export default function AddressAutocompleteInput({
       {isOpen && (
         <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-[#0E1722]/98 border border-gold/40 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden divide-y divide-white/5 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="px-3.5 py-1.5 bg-[#080E14] text-[10px] uppercase font-bold tracking-wider text-gold flex items-center justify-between">
-            <span>Location suggestions</span>
+            <span>Suggested places &amp; addresses</span>
             {predictions.length > 0 && <span className="text-neutral-500 lowercase font-normal">select or press enter</span>}
           </div>
 
@@ -310,11 +310,11 @@ export default function AddressAutocompleteInput({
             })}
             {loading && (
               <div className="flex items-center gap-2 px-4 py-3 text-xs text-neutral-400" role="status">
-                <Loader2 className="h-4 w-4 animate-spin text-gold" /> Searching nearby locations…
+                <Loader2 className="h-4 w-4 animate-spin text-gold" /> Searching places and addresses…
               </div>
             )}
             {!loading && predictions.length === 0 && (
-              <div className="px-4 py-3 text-xs text-neutral-400">No matching suggestions. Try a street, city, airport, or hotel.</div>
+              <div className="px-4 py-3 text-xs text-neutral-400">No matches yet. Try a place name, street address, airport, hotel, or landmark.</div>
             )}
           </div>
         </div>
