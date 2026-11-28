@@ -827,11 +827,11 @@ export default function Home() {
                 { name: "Manhattan", link: "/manhattan-limo-service" },
                 { name: "Brooklyn", link: "/brooklyn-limo-service" },
                 { name: "Queens", link: "/queens-limo-service" },
-                { name: "The Bronx", link: "/the-bronx-limo-service" },
+                { name: "Bronx", link: "/the-bronx-limo-service" },
                 { name: "Staten Island", link: "/staten-island-limo" },
                 { name: "New Jersey", link: "/areas-we-serve" },
                 { name: "Connecticut", link: "/areas-we-serve" },
-                { name: "The Hamptons", link: "/city-to-city-rides" },
+                { name: "Washington D.C.", link: "/washington-dc-limo-service" },
                 { name: "Westchester", link: "/areas-we-serve" },
                 { name: "Long Island", link: "/areas-we-serve" }
               ].map((area, i) => (

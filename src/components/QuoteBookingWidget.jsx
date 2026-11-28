@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { createQuote, getVehicleTypes } from '../api/booking';
-import { getCurrentGPSLocation } from '../utils/googleMapsLoader';
+import { getCurrentGPSLocation, loadGoogleMapsScript } from '../utils/googleMapsLoader';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import GoogleMapModal from './GoogleMapModal';
@@ -81,6 +81,75 @@ const stripePromise = loadStripe(
   'pk_live_51UVlKX21rHZOB63XhXi75sXXMFpLazsaZHxGQnI6ngZ72f3o03vkGccHDP8mDJwmGmsqiX35xVmjGP7GAJ9fHnZp00puJCBnHl'
 );
 
+function SelectedRouteDistance({ pickup, pickupLat, pickupLng, dropoff, dropoffLat, dropoffLng }) {
+  const [distance, setDistance] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const estimateDrivingMiles = () => {
+    const coordinates = [pickupLat, pickupLng, dropoffLat, dropoffLng];
+    if (!coordinates.every((value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)))) return null;
+    const toRadians = (degrees) => (degrees * Math.PI) / 180;
+    const lat1 = toRadians(Number(pickupLat));
+    const lat2 = toRadians(Number(dropoffLat));
+    const deltaLat = lat2 - lat1;
+    const deltaLng = toRadians(Number(dropoffLng) - Number(pickupLng));
+    const haversine = Math.sin(deltaLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+    const straightLineKm = 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+    return Math.max(4.5, straightLineKm * 1.35) / 1.60934;
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setDistance(null);
+    if (!pickup.trim() || !dropoff.trim()) return undefined;
+    const fallbackMiles = estimateDrivingMiles();
+
+    const timeout = setTimeout(() => {
+      setLoading(true);
+      loadGoogleMapsScript().then((maps) => {
+        if (cancelled) return;
+        if (!maps) {
+          setDistance(fallbackMiles);
+          setLoading(false);
+          return;
+        }
+        const origin = pickupLat && pickupLng
+          ? { lat: Number(pickupLat), lng: Number(pickupLng) }
+          : pickup;
+        const destination = dropoffLat && dropoffLng
+          ? { lat: Number(dropoffLat), lng: Number(dropoffLng) }
+          : dropoff;
+
+        new maps.DirectionsService().route({
+          origin,
+          destination,
+          travelMode: maps.TravelMode.DRIVING,
+        }, (result, status) => {
+          if (cancelled) return;
+          const meters = result?.routes?.[0]?.legs?.[0]?.distance?.value;
+          setDistance(status === maps.DirectionsStatus.OK && Number.isFinite(meters) ? meters / 1609.34 : fallbackMiles);
+          setLoading(false);
+        });
+      }).catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    }, 350);
+
+    return () => { cancelled = true; clearTimeout(timeout); };
+  }, [pickup, pickupLat, pickupLng, dropoff, dropoffLat, dropoffLng]);
+
+  if (!pickup.trim() || !dropoff.trim()) return null;
+
+  return (
+    <div className="mt-3 flex items-center gap-2 rounded-xl border border-gold/20 bg-gold/5 px-4 py-3 text-sm text-neutral-200" aria-live="polite">
+      <Navigation className="h-4 w-4 shrink-0 text-gold" />
+      {loading ? 'Calculating driving distance…' : Number.isFinite(distance)
+        ? <><strong className="text-white">{distance.toFixed(1)} miles</strong><span>estimated driving distance</span></>
+        : <span>Select pickup and drop-off suggestions to see the distance.</span>}
+    </div>
+  );
+}
+
 export default function QuoteBookingWidget({ initialService = "one-way", compact = false, referenceFlow = false }) {
   const { user } = useAuth();
   
@@ -125,6 +194,7 @@ export default function QuoteBookingWidget({ initialService = "one-way", compact
   const [locatingGPS, setLocatingGPS] = useState(false);
   const [submittingBooking, setSubmittingBooking] = useState(false);
   const [quoteError, setQuoteError] = useState(null);
+  const [customPriceRoute, setCustomPriceRoute] = useState(null);
 
   // Map Modal State
   const [mapModalOpen, setMapModalOpen] = useState(false);
@@ -193,6 +263,7 @@ export default function QuoteBookingWidget({ initialService = "one-way", compact
     setRouteSummary(null);
     setQuoteOptions([]);
     setSelectedOption(null);
+    setCustomPriceRoute(null);
   };
 
   // Quick GPS Current Location for Pickup
@@ -266,6 +337,16 @@ export default function QuoteBookingWidget({ initialService = "one-way", compact
 
       const quoteRes = await createQuote(payload);
       if (requestId !== quoteRequestId.current) return;
+
+      // City-to-airport rides beyond the local 22-mile service radius need a custom fare.
+      if (rideType === 'to-airport' && Number(quoteRes.route?.distanceMiles) > 22) {
+        setCustomPriceRoute({ distanceMiles: Number(quoteRes.route.distanceMiles) });
+        setActiveQuote(null);
+        setRouteSummary(null);
+        setQuoteOptions([]);
+        setSelectedOption(null);
+        return;
+      }
       
       setActiveQuote(quoteRes.quote);
       setRouteSummary(quoteRes.route);
@@ -388,6 +469,17 @@ export default function QuoteBookingWidget({ initialService = "one-way", compact
         </div>
       )}
 
+      {customPriceRoute && (
+        <div role="alert" className="mb-6 rounded-2xl border border-gold/40 bg-gold/10 p-5 text-sm text-white">
+          <p className="font-bold">This City to Airport trip is outside our 22-mile online pricing area.</p>
+          <p className="mt-1 text-neutral-300">Your route is {customPriceRoute.distanceMiles.toFixed(1)} miles. Contact us for a custom price:</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <a className="rounded-lg bg-gold px-4 py-2 font-bold text-black" href="mailto:Hmynyc44@gmail.com?subject=Custom%20City%20to%20Airport%20price">Email us</a>
+            <a className="rounded-lg border border-white/20 px-4 py-2 font-bold text-white hover:bg-white/10" href={`https://wa.me/19178410044?text=${encodeURIComponent(`Please provide a custom price for my City to Airport trip from ${pickup} to ${dropoff}.`)}`} target="_blank" rel="noreferrer">WhatsApp us</a>
+          </div>
+        </div>
+      )}
+
       {step === 1 && (
         /* Step 1: Trip & Route Details Form */
         <form onSubmit={handleCalculateQuote} className={compact ? 'space-y-3' : 'space-y-5'}>
@@ -494,6 +586,15 @@ export default function QuoteBookingWidget({ initialService = "one-way", compact
           </div>
           </>
           )}
+
+          {rideType !== 'hourly' && <SelectedRouteDistance
+            pickup={pickup}
+            pickupLat={pickupLat}
+            pickupLng={pickupLng}
+            dropoff={dropoff}
+            dropoffLat={dropoffLat}
+            dropoffLng={dropoffLng}
+          />}
 
           {!compact && <>
           {/* Date, Time, Duration / Flight */}
