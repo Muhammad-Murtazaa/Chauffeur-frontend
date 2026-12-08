@@ -36,17 +36,17 @@ export default function Home() {
     },
     {
       name: "Shaina Godfrey",
-      avatar: "https://lh3.googleusercontent.com/a-/ALV-UjWuZ1tm8my5pp-P6QcMSMSMIxE-VTaQvmy7x93NVRLn_GUxkE38=w64-h64-c-rp-mo-br100",
+      avatar: "/testimonial-shaina.png",
       text: "I would definitely recommend NYC Premier Chauffeur to my family and friends as well as use their services again. It was easy to book the service. If I had any questions, customer service was always available to provide answers. My driver, Mrs. Khan was very understanding and stayed in contact with me to ensure a successful pick up and drop off."
     },
     {
       name: "Brandy Famous",
-      avatar: "https://lh3.googleusercontent.com/a-/ALV-UjVOkDzcfXCZk7RgPsjP3BrNc9MCKfFliz8PbnbG1MzQxfNVf28=w64-h64-c-rp-mo-br100",
+      avatar: "/testimonial-brandy.png",
       text: "Professional and courteous driver was on time and the car was just as advertised I will be using them again."
     },
     {
       name: "Grant Patterson",
-      avatar: "https://lh3.googleusercontent.com/a-/ALV-UjWuZ1tm8my5pp-P6QcMSMSMIxE-VTaQvmy7x93NVRLn_GUxkE38=w64-h64-c-rp-mo-br100",
+      avatar: "/testimonial-grant.png",
       text: "NYC Premier Chauffeur provided top-quality transportation. Comfortable ride, punctual service, and overall great value."
     }
   ];
