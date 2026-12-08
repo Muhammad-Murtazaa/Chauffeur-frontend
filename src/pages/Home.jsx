@@ -26,12 +26,12 @@ export default function Home() {
   const reviews = [
     {
       name: "Michelle Diefenderfer",
-      avatar: "https://lh3.googleusercontent.com/a-/ALV-UjWuZ1tm8my5pp-P6QcMSMSMIxE-VTaQvmy7x93NVRLn_GUxkE38=w64-h64-c-rp-mo-br100",
+      avatar: "/testimonial-michelle.png",
       text: "NYC Premier Chauffeur provided great rates, quick responses, and were on top of everything for our group with short notice. I'd definitely use them again in future!"
     },
     {
       name: "Tina Belanger",
-      avatar: "https://lh3.googleusercontent.com/a-/ALV-UjVOkDzcfXCZk7RgPsjP3BrNc9MCKfFliz8PbnbG1MzQxfNVf28=w64-h64-c-rp-mo-br100",
+      avatar: "/testimonial-tina.png",
       text: "Our driver was timely and drove us safely to our destination. Our driver was very nice and professional. The vehicle was beautiful as well. Highly recommend."
     },
     {
